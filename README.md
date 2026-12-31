@@ -50,6 +50,10 @@ No game files are needed. `stubs/` declares only the few Unity members the mod c
 
 To release a new version, change `<Version>` in `src/MoonSmoothLoad.csproj`, then push a matching tag such as `v1.0.1`. The workflow builds it and publishes the release.
 
+## License
+
+[MIT](LICENSE)
+
 ---
 
 Unofficial fan project, not affiliated with the developers of Moon Sweepers.
