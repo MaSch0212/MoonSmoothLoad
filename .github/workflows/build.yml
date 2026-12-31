@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check that the tag matches the project version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(dotnet msbuild src/MoonSmoothLoad.csproj -getProperty:Version)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match project version $version"
+            exit 1
+          fi
+
+      - name: Build
+        run: dotnet build src/MoonSmoothLoad.csproj -c Release
+
+      - name: Package
+        run: |
+          mkdir -p package/BepInEx/plugins dist
+          cp src/bin/Release/net6.0/MoonSmoothLoad.dll package/BepInEx/plugins/
+          version=$(dotnet msbuild src/MoonSmoothLoad.csproj -getProperty:Version)
+          (cd package && zip -r "../dist/MoonSmoothLoad-$version.zip" BepInEx)
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MoonSmoothLoad
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: MoonSmoothLoad
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "MoonSmoothLoad ${GITHUB_REF_NAME#v}" --generate-notes

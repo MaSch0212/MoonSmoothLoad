@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MoonSmoothLoad</AssemblyName>
+    <RootNamespace>MoonSmoothLoad</RootNamespace>
+    <Version>1.0.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.793" IncludeAssets="compile" />
+    <ProjectReference Include="../stubs/UnityEngine.CoreModule.csproj" Private="false" />
+  </ItemGroup>
+  <!-- The plugin's version always matches the project's version. -->
+  <Target Name="WriteVersion" BeforeTargets="BeforeCompile;CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)Version.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace MoonSmoothLoad { internal static class BuildVersion { public const string Value = &quot;$(Version)&quot;%3B } }" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)Version.g.cs" /></ItemGroup>
+  </Target>
+</Project>
